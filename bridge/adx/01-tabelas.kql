@@ -1,0 +1,35 @@
+// ============================================================================
+// REDSC · ADX — tabelas da telemetria urbana (correr na base de dados, um comando de cada vez)
+//
+//   IoT Hub (built-in endpoint) --data connection JSON--> TelemetryRaw
+//                                   update policy ExpandTelemetry() --> Telemetry (1 linha/valor)
+// ============================================================================
+
+// Mensagem tal como sai da ponte (um snapshot ou parte de um snapshot)
+.create-merge table TelemetryRaw (
+    ts: datetime,        // hora do snapshot na ponte (UTC) — não muda com o reenvio em lote
+    device: string,
+    seq: long,           // sequência monotónica da ponte -> deteção de perdas e duplicados
+    part: dynamic,       // [i, n] quando o snapshot é dividido; vazio se só uma parte
+    readings: dynamic    // [{k,s,n,lat,lon,obs,v:{campo:valor}}]
+)
+
+// Tabela plana usada pelo Grafana
+.create-merge table Telemetry (
+    ts: datetime,
+    ['kind']: string,    // weather | noise | airquality
+    station: string,     // id da estação (tópico MQTT)
+    name: string,        // nome legível (campo "local")
+    field: string,       // temperature | relativeHumidity | LAeq | pm25 | pm10 | no2
+    value: real,
+    observed: datetime,  // dateObserved do FIWARE
+    lat: real,
+    lon: real
+)
+
+// Retenção: o bruto só serve para auditoria (T4.2); a tabela plana fica 1 ano
+.alter-merge table TelemetryRaw policy retention softdelete = 30d recoverability = disabled
+.alter-merge table Telemetry policy retention softdelete = 365d recoverability = disabled
+
+// ingestion_time() é usado na verificação do T4.2 (atraso do reenvio)
+.alter table TelemetryRaw policy ingestiontime true

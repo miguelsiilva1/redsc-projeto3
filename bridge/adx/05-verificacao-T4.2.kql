@@ -1,0 +1,36 @@
+// ============================================================================
+// T4.2 — evidência de que não houve perdas durante o corte da WAN
+// Ajustar t0/t1 para cobrir o teste com folga (ex.: 15 min antes e depois).
+// ============================================================================
+let t0 = datetime(2026-12-05 10:00:00);
+let t1 = datetime(2026-12-05 10:30:00);
+
+// 1) Continuidade do seq: missing tem de ser 0 (duplicados > 0 é aceitável: at-least-once)
+TelemetryRaw
+| where ts between (t0 .. t1)
+| summarize mensagens = count(), seq_unicos = count_distinct(seq), seq_min = min(seq), seq_max = max(seq)
+| extend em_falta = (seq_max - seq_min + 1) - seq_unicos, duplicados = mensagens - seq_unicos
+
+// 2) Lacunas explícitas na sequência (resultado vazio = sem perdas)
+TelemetryRaw
+| where ts between (t0 .. t1)
+| distinct seq
+| order by seq asc
+| extend anterior = prev(seq)
+| where isnotnull(anterior) and seq - anterior > 1
+| project lacuna_de = anterior + 1, lacuna_ate = seq - 1
+
+// 3) Linhas por bin de 5 min (ts = hora do snapshot): sem buracos durante o corte.
+//    atraso_max mostra os snapshots do corte a chegar minutos depois (reenvio em lote).
+TelemetryRaw
+| where ts between (t0 .. t1)
+| extend atraso = ingestion_time() - ts
+| summarize mensagens = count_distinct(seq), leituras = sum(array_length(readings)),
+            atraso_max = max(atraso) by bin(ts, 5m)
+| order by ts asc
+
+// 4) O mesmo na tabela plana (o que o Grafana vê)
+Telemetry
+| where ts between (t0 .. t1)
+| summarize linhas = count() by bin(ts, 5m), ['kind']
+| order by ts asc

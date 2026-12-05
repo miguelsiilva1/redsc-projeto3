@@ -1,0 +1,17 @@
+# Ponte MQTT -> Azure IoT Hub.   kubectl apply -k bridge/
+# Fica na raiz de bridge/ porque o kustomize não lê ficheiros fora da pasta da kustomization
+# (bridge.py e requirements.txt entram no ConfigMap). Os Secrets criam-se à parte — ver README.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: redsc
+resources:
+  - k8s/pvc.yaml
+  - k8s/deployment.yaml
+configMapGenerator:
+  # O sufixo de hash no nome muda quando o código muda -> rollout automático do Deployment
+  - name: azure-bridge-app
+    files:
+      - bridge.py
+      - requirements.txt
+    options:
+      labels: {app: azure-bridge}

@@ -40,7 +40,7 @@ Gamas do guião ajustadas: `192.168.1.0/24` é a rede de casa (WAN). Ver [docs/e
 | 1 | `vmbr2` VLAN-aware · OPNsense · VLANs 10/20 · regras inter-VLAN · split DNS | ✅ |
 | 2 | k3s-node (cloud-init) · K3s dual-stack · CA própria · Mosquitto mTLS · Grafana · T2.1 | ✅ |
 | 3 | LXC 402 na VLAN 20 · Docker · emulador FIWARE por MQTTS/IPv6 · T1.1 · T1.2 · T3.1 | ✅ |
-| 4 | WireGuard (split tunnel) · ponte Azure · Grafana Cloud · T4.1 · T4.2 | ⬜ |
+| 4 | WireGuard (split tunnel) · IoT Hub F1 · ponte store-and-forward · Event Hub · ADX · Grafana Cloud · T4.1 · T4.2 | ✅ |
 | 5 | Bateria de testes e relatório | ⬜ |
 
 ## Estrutura
@@ -53,6 +53,7 @@ Gamas do guião ajustadas: `192.168.1.0/24` é a rede de casa (WAN). Ver [docs/e
 | [`k3s/`](k3s) | `config.yaml` dual-stack, manifestos (Kustomize), instruções dos Secrets |
 | [`tls/`](tls) | geração da CA própria e dos certificados (mTLS) |
 | [`sensor/`](sensor) | emulador FIWARE no LXC (Fase 3) |
+| [`azure/`](azure) | recursos Azure (IoT Hub, região, connection string) |
 | [`bridge/`](bridge) | ponte MQTT → Azure IoT Hub (Fase 4) |
 | [`grafana-cloud/`](grafana-cloud) | dashboard do Grafana Cloud (Fase 4) |
 | [`evidence/`](evidence) | prints e capturas, uma pasta por teste + configuração |

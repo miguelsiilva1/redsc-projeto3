@@ -35,6 +35,22 @@
 | Certificados copiados com `qm guest exec` + `pct push` | a VLAN 20 não tem SSH para a VLAN 10 (só ICMPv6 e MQTTS); a chave passa só pelo `/tmp` do host e é apagada com `shred` |
 | Sem password de root no LXC | acesso só por `pct enter 402` a partir do host |
 
+## VPN e Cloud (Fase 4)
+
+| Decisão | Porquê |
+|---|---|
+| WireGuard na OPNsense (Nível A) | integrado na OPNsense, UDP simples de reencaminhar, chaves em vez de passwords |
+| Split tunnel (`10.10.10.0/24`, `fd00:10::/64`) | só o tráfego para a VLAN 10 vai pelo túnel; o resto do cliente não passa pela casa |
+| Pela VPN só Grafana (3000) e ping | menor privilégio: sem SSH nem acesso à VLAN 20 ou à GUI da OPNsense |
+| QR gerado no *Peer generator* | a chave privada do cliente nunca é guardada na OPNsense |
+| IoT Hub em **francecentral** | a política da Azure for Students não permite spaincentral (RG ficou em spaincentral) |
+| Ponte agrega e envia de 5 em 5 min | reencaminhar cada publicação daria ~480 000 msg/dia; o F1 só permite 8 000 |
+| SQLite como *outbox* (grava antes de enviar) | nenhuma leitura se perde com WAN em baixo nem com reinício do pod |
+| Ponte por TLS mútuo no 8883 (`azure-bridge`) | o guião pede handshake TLS também na ponte |
+| Dependências Python no PVC | sem registo de imagens; o pod arranca mesmo sem WAN |
+| `paho-mqtt==1.6.1` na ponte | o `azure-iot-device` 2.14 exige `paho-mqtt<2` |
+| Ficheiros e Secrets via `qm guest exec` / `agent/file-write` | sem depender da passphrase da chave SSH da torre |
+
 ## Problemas encontrados
 
 | Problema | Causa | Solução |
@@ -48,3 +64,5 @@
 | Logs do Mosquitto cheios de `OpenSSL Error: unexpected eof` | probe TCP no 8883 abre e fecha sem handshake TLS | probe `exec` com `mosquitto_sub` no 1883 |
 | `ping 10.20.20.1` falha a partir do LXC | a regra *Bloquear IPv4* (destino `Privadas`) também apanha o próprio gateway | comportamento esperado; DNS e internet continuam a funcionar por regras próprias |
 | `DeprecationWarning: Callback API version 1` | paho-mqtt 2.x avisa que a API de callbacks v1 vai desaparecer | inofensivo; fixada a versão 2.1.0 para ser reprodutível |
+| `RequestDisallowedByAzure` ao criar o IoT Hub em spaincentral | política *Allowed resource deployment regions* da subscrição de estudante | IoT Hub em francecentral |
+| `scp` pede a passphrase da chave SSH | chave ed25519 da torre protegida e passphrase esquecida | ficheiros enviados pelo qemu-guest-agent (`agent/file-write`) e comandos com `qm guest exec` |

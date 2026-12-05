@@ -1,0 +1,4 @@
+# azure-iot-device 2.x exige paho-mqtt>=1.6.1,<2.0.0 (setup.py do SDK), por isso o paho
+# fica fixo em 1.6.1 — o bridge.py funciona com a API v1 e v2 do paho.
+azure-iot-device==2.14.0
+paho-mqtt==1.6.1

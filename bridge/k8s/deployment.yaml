@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: azure-bridge
+  namespace: redsc
+  labels: {app: azure-bridge}
+spec:
+  replicas: 1                  # um único escritor do SQLite e um único device no IoT Hub
+  strategy: {type: Recreate}   # PVC ReadWriteOnce: o pod antigo sai antes de o novo montar o volume
+  selector:
+    matchLabels: {app: azure-bridge}
+  template:
+    metadata:
+      labels: {app: azure-bridge}
+    spec:
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000          # Secret e PVC legíveis/graváveis pelo GID 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # Sem Docker no nó nem registo: instala as dependências no PVC, numa pasta por hash do
+        # requirements.txt. Se já existir, não vai à Internet — o pod arranca mesmo sem WAN.
+        - name: deps
+          image: python:3.12-slim
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              H=$(sha256sum /app/requirements.txt | cut -c1-16)
+              D=/data/deps
+              if [ -f "$D/$H/.ok" ]; then echo "deps $H já instaladas"; exit 0; fi
+              mkdir -p "$D"; rm -rf "$D/$H.tmp"
+              pip install --target "$D/$H.tmp" -r /app/requirements.txt
+              touch "$D/$H.tmp/.ok"; rm -rf "$D/$H"; mv "$D/$H.tmp" "$D/$H"
+              ln -sfn "$H" "$D/current.new" && mv -T "$D/current.new" "$D/current"
+              # apagar versões antigas
+              for o in "$D"/*; do case "$(basename "$o")" in "$H"|current) ;; *) rm -rf "$o";; esac; done
+              echo "deps $H instaladas"
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: PIP_NO_CACHE_DIR, value: "1"}
+            - {name: PIP_DISABLE_PIP_VERSION_CHECK, value: "1"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          volumeMounts:
+            - {name: app, mountPath: /app, readOnly: true}
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      containers:
+        - name: bridge
+          image: python:3.12-slim
+          command: ["python", "-u", "/app/bridge.py"]
+          ports:
+            - {name: health, containerPort: 8080}
+          env:
+            - {name: PYTHONPATH, value: /data/deps/current}
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            - {name: HOME, value: /tmp}
+            - name: IOTHUB_CONNECTION_STRING
+              valueFrom: {secretKeyRef: {name: azure-iothub, key: connection-string}}
+            # TLS mútuo para o Mosquitto: o hostname tem de estar no SAN do certificado do broker
+            - {name: MQTT_HOST, value: mosquitto.redsc.svc.cluster.local}
+            - {name: MQTT_PORT, value: "8883"}
+            - {name: MQTT_CA, value: /certs/ca.crt}
+            - {name: MQTT_CERT, value: /certs/tls.crt}
+            - {name: MQTT_KEY, value: /certs/tls.key}
+            - {name: MQTT_TOPIC, value: "fiware/#"}
+            - {name: DB_PATH, value: /data/buffer.db}
+            - {name: PUBLISH_INTERVAL, value: "300"}
+            - {name: FIELDS, value: "weather:temperature,weather:relativeHumidity,noise:LAeq,airquality:temperature,airquality:pm25,airquality:pm10,airquality:no2"}
+            - {name: DAILY_BUDGET, value: "6000"}
+            - {name: MAX_MSG_BYTES, value: "3900"}
+            - {name: CHECK_INTERVAL, value: "10"}
+            - {name: LOG_LEVEL, value: INFO}
+          # Probes não dependem da WAN: a ponte está saudável enquanto guarda no buffer
+          readinessProbe:
+            httpGet: {path: /readyz, port: health}
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: health}
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 20m, memory: 48Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          volumeMounts:
+            - {name: app, mountPath: /app, readOnly: true}
+            - {name: certs, mountPath: /certs, readOnly: true}
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: app
+          configMap: {name: azure-bridge-app}   # gerado pelo kustomize (bridge.py + requirements.txt)
+        - name: certs
+          secret: {secretName: azure-bridge-certs, defaultMode: 0440}
+        - name: data
+          persistentVolumeClaim: {claimName: azure-bridge-data}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}

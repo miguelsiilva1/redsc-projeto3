@@ -1,0 +1,356 @@
+{
+  "uid": "redsc-p3-porto",
+  "title": "REDSC P3 · Porto Digital (Azure)",
+  "tags": [
+    "redsc",
+    "azure",
+    "fiware"
+  ],
+  "timezone": "browser",
+  "refresh": "5m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "### REDSC P3 · Porto Digital via Azure\nSensor FIWARE (VLAN 20) → MQTTS/IPv6 → Mosquitto (K3s) → ponte store-and-forward → **Azure IoT Hub** → Event Hub → **Azure Data Explorer** → Grafana Cloud (Azure Monitor · `adx()`)"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Leituras no período (ADX)",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "fg6czmm7o5y4ga"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "fg6czmm7o5y4ga"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "adx('https://kvc-16pd7a38tgtc0mq0k9.northeurope.kusto.windows.net/redsc').Telemetry\n| where $__timeFilter(ts)\n| summarize Leituras = count()",
+            "resources": [
+              "/subscriptions/205a5b65-be9b-47e4-b7cc-811b4b0f9a6e/resourceGroups/rg-redsc-p3/providers/Microsoft.OperationalInsights/workspaces/law-redsc-p3"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "ts"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Temperatura (°C)",
+      "description": "WeatherObserved · média por 5 min",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "fg6czmm7o5y4ga"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "fg6czmm7o5y4ga"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "adx('https://kvc-16pd7a38tgtc0mq0k9.northeurope.kusto.windows.net/redsc').Telemetry\n| where $__timeFilter(ts)\n| where ['kind'] == \"weather\" and field == \"temperature\"\n| summarize temperatura = avg(value) by bin(ts, 5m), name\n| order by ts asc",
+            "resources": [
+              "/subscriptions/205a5b65-be9b-47e4-b7cc-811b4b0f9a6e/resourceGroups/rg-redsc-p3/providers/Microsoft.OperationalInsights/workspaces/law-redsc-p3"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": true,
+            "timeColumn": "ts"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "custom": {
+            "spanNulls": true,
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto"
+          },
+          "displayName": "${__field.labels.name}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Humidade relativa (%)",
+      "description": "WeatherObserved · média por 5 min",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "fg6czmm7o5y4ga"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "fg6czmm7o5y4ga"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "adx('https://kvc-16pd7a38tgtc0mq0k9.northeurope.kusto.windows.net/redsc').Telemetry\n| where $__timeFilter(ts)\n| where ['kind'] == \"weather\" and field == \"relativeHumidity\"\n| summarize humidade = avg(value) by bin(ts, 5m), name\n| order by ts asc",
+            "resources": [
+              "/subscriptions/205a5b65-be9b-47e4-b7cc-811b4b0f9a6e/resourceGroups/rg-redsc-p3/providers/Microsoft.OperationalInsights/workspaces/law-redsc-p3"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": true,
+            "timeColumn": "ts"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "spanNulls": true,
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto"
+          },
+          "displayName": "${__field.labels.name}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Ruído LAeq (dB)",
+      "description": "NoiseLevelObserved · média energética por 15 min",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "fg6czmm7o5y4ga"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "fg6czmm7o5y4ga"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "adx('https://kvc-16pd7a38tgtc0mq0k9.northeurope.kusto.windows.net/redsc').Telemetry\n| where $__timeFilter(ts)\n| where ['kind'] == \"noise\" and field == \"LAeq\"\n| summarize LAeq = 10 * log10(avg(pow(10.0, value / 10.0))) by bin(ts, 15m), name\n| order by ts asc",
+            "resources": [
+              "/subscriptions/205a5b65-be9b-47e4-b7cc-811b4b0f9a6e/resourceGroups/rg-redsc-p3/providers/Microsoft.OperationalInsights/workspaces/law-redsc-p3"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": true,
+            "timeColumn": "ts"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dB",
+          "custom": {
+            "spanNulls": true,
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto"
+          },
+          "displayName": "${__field.labels.name}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "PM2.5 (µg/m³)",
+      "description": "AirQualityObserved · média por 15 min",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "fg6czmm7o5y4ga"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "fg6czmm7o5y4ga"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "adx('https://kvc-16pd7a38tgtc0mq0k9.northeurope.kusto.windows.net/redsc').Telemetry\n| where $__timeFilter(ts)\n| where ['kind'] == \"airquality\" and field == \"pm25\"\n| summarize pm25 = avg(value) by bin(ts, 15m), name\n| order by ts asc",
+            "resources": [
+              "/subscriptions/205a5b65-be9b-47e4-b7cc-811b4b0f9a6e/resourceGroups/rg-redsc-p3/providers/Microsoft.OperationalInsights/workspaces/law-redsc-p3"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": true,
+            "timeColumn": "ts"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "conμgm3",
+          "custom": {
+            "spanNulls": true,
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto"
+          },
+          "displayName": "${__field.labels.name}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "table",
+      "title": "Último valor por estação",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "fg6czmm7o5y4ga"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "fg6czmm7o5y4ga"
+          },
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "adx('https://kvc-16pd7a38tgtc0mq0k9.northeurope.kusto.windows.net/redsc').Telemetry\n| where $__timeFilter(ts)\n| where field in (\"temperature\", \"relativeHumidity\", \"LAeq\", \"pm25\")\n| summarize arg_max(ts, value) by ['kind'], name, field\n| project Estacao = name, Tipo = ['kind'], Medida = field, Valor = round(value, 1), Hora = ts\n| order by Tipo asc, Estacao asc, Medida asc",
+            "resources": [
+              "/subscriptions/205a5b65-be9b-47e4-b7cc-811b4b0f9a6e/resourceGroups/rg-redsc-p3/providers/Microsoft.OperationalInsights/workspaces/law-redsc-p3"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": true,
+            "timeColumn": "ts"
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    }
+  ]
+}

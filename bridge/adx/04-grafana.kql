@@ -1,0 +1,40 @@
+// ============================================================================
+// Consultas para o Grafana Cloud (data source Azure Data Explorer, formato "Time series")
+// $__timeFilter() é uma macro do plugin. A entrega é at-least-once: um reenvio repetido
+// gera linhas iguais, que as médias abaixo absorvem.
+// ============================================================================
+
+// --- Temperatura (°C) por estação meteorológica ------------------------------
+Telemetry
+| where $__timeFilter(ts)
+| where ['kind'] == "weather" and field == "temperature"
+| summarize temperatura = avg(value) by bin(ts, 5m), name
+| order by ts asc
+
+// --- Humidade relativa (%) ---------------------------------------------------
+Telemetry
+| where $__timeFilter(ts)
+| where ['kind'] == "weather" and field == "relativeHumidity"
+| summarize humidade = avg(value) by bin(ts, 5m), name
+| order by ts asc
+
+// --- Ruído LAeq (dB(A)) por local — média energética, não aritmética ---------
+Telemetry
+| where $__timeFilter(ts)
+| where ['kind'] == "noise" and field == "LAeq"
+| summarize LAeq = 10 * log10(avg(pow(10.0, value / 10.0))) by bin(ts, 15m), name
+| order by ts asc
+
+// --- PM2.5 (µg/m³) -------------------------------------------------------------
+Telemetry
+| where $__timeFilter(ts)
+| where ['kind'] == "airquality" and field == "pm25"
+| summarize pm25 = avg(value) by bin(ts, 15m), name
+| order by ts asc
+
+// --- Último valor por estação (painel Geomap / tabela, formato "Table") ---------
+Telemetry
+| where $__timeFilter(ts)
+| where field in ("temperature", "relativeHumidity", "LAeq")
+| summarize arg_max(ts, value, lat, lon) by ['kind'], station, name, field
+| project name, ['kind'], field, value, lat, lon, ts

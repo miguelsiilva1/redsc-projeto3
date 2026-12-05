@@ -18,3 +18,7 @@
 | F2-07 | MQTTS por IPv6 com mTLS (e recusa sem certificado) |
 | F2-08 / F2-09 | Grafana saudável e acessível a partir da torre |
 | F3-02 | Emulador FIWARE ligado ao broker por MQTTS em IPv6 (`docker logs fiware-mqtt`) |
+| F4-03 / F4-04 | Azure: spaincentral recusada pela política; regiões permitidas |
+| F4-05 / F4-06 | IoT Hub F1, device, consumer group; telemetria a chegar (`monitor-events`) |
+| F4-07 / F4-08 / F4-09 | ADX: tabelas e update policy; ligação ao Event Hub; dados na tabela `Telemetry` |
+| F4-10 / F4-11 | Grafana Cloud: fonte Azure Monitor ligada; dashboard Porto Digital |

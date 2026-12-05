@@ -1,0 +1,15 @@
+// ============================================================================
+// Mapeamento JSON para a data connection do IoT Hub
+//   Portal: ADX › Base de dados › Data connections › IoT Hub
+//     Tabela: TelemetryRaw · Formato: JSON · Mapeamento: TelemetryRawMapping
+//     Consumer group: um dedicado (ex. "adx"), não o $Default
+// A ponte envia content_type=application/json e content_encoding=utf-8 em cada mensagem.
+// ============================================================================
+.create-or-alter table TelemetryRaw ingestion json mapping "TelemetryRawMapping"
+'['
+'  {"column":"ts",       "Properties":{"Path":"$.ts"}},'
+'  {"column":"device",   "Properties":{"Path":"$.device"}},'
+'  {"column":"seq",      "Properties":{"Path":"$.seq"}},'
+'  {"column":"part",     "Properties":{"Path":"$.part"}},'
+'  {"column":"readings", "Properties":{"Path":"$.readings"}}'
+']'

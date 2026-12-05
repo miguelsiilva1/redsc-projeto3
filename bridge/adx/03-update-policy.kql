@@ -1,0 +1,31 @@
+// ============================================================================
+// Expansão TelemetryRaw -> Telemetry: uma linha por (estação, campo)
+//   readings[] --mv-expand--> estação --mv-expand kind=array--> [campo, valor]
+// ============================================================================
+.create-or-alter function with (folder = "redsc", docstring = "Expande readings da ponte REDSC")
+ExpandTelemetry() {
+    TelemetryRaw
+    | mv-expand r = readings
+    | extend vals = r.v
+    | mv-expand kind = array kv = vals
+    | project
+        ts,
+        ['kind']  = tostring(r.k),
+        station   = tostring(r.s),
+        name      = tostring(r.n),
+        field     = tostring(kv[0]),
+        value     = toreal(kv[1]),
+        observed  = todatetime(r.obs),
+        lat       = toreal(r.lat),
+        lon       = toreal(r.lon)
+}
+
+// Transacional: se a expansão falhar, a ingestão em TelemetryRaw também falha (e é repetida)
+.alter table Telemetry policy update
+@'[{"IsEnabled": true, "Source": "TelemetryRaw", "Query": "ExpandTelemetry()", "IsTransactional": true, "PropagateIngestionProperties": false}]'
+
+// Teste rápido (antes de ligar a data connection):
+// .ingest inline into table TelemetryRaw with (format="json", ingestionMappingReference="TelemetryRawMapping") <|
+// {"ts":"2026-12-05T10:05:00Z","device":"nos-embebidos-porto-01","seq":1,"readings":[{"k":"noise","s":"bolhao","n":"Bolhão","lat":41.14611,"lon":-8.60917,"obs":"2026-12-05T10:00:00Z","v":{"LAeq":69.6}}]}
+//
+// Telemetry | take 10
