@@ -17,3 +17,4 @@
 | F2-06 | Probes MQTT ao nível da aplicação |
 | F2-07 | MQTTS por IPv6 com mTLS (e recusa sem certificado) |
 | F2-08 / F2-09 | Grafana saudável e acessível a partir da torre |
+| F3-02 | Emulador FIWARE ligado ao broker por MQTTS em IPv6 (`docker logs fiware-mqtt`) |

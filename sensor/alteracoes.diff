@@ -1,0 +1,51 @@
+--- /home/claude/ext/mqtt-fiware-grafana/fiware-mqtt/fiware-mqtt.py	2026-12-05 11:23:58.009181273 +0000
++++ sensor/fiware-mqtt/fiware-mqtt.py	2026-12-05 11:24:34.250226092 +0000
+@@ -6,6 +6,8 @@
+ """
+ 
+ import json
++import os
++import ssl
+ import time
+ import threading
+ import requests
+@@ -17,9 +19,14 @@
+ # FIWARE API endpoint used to fetch entities.
+ FIWARE_URL = "https://broker.fiware.urbanplatform.portodigital.pt/v2/entities"
+ 
+-# MQTT configuration constants.
+-MQTT_HOST = "127.0.0.1"
+-MQTT_PORT = 1883
++# MQTT configuration (REDSC P3: lida de variaveis de ambiente).
++# Por omissao mantem o comportamento original (127.0.0.1:1883 sem TLS).
++MQTT_HOST = os.getenv("MQTT_HOST", "127.0.0.1")
++MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
++# mTLS: se MQTT_CA estiver definido, liga com TLS e certificado de cliente.
++MQTT_CA = os.getenv("MQTT_CA")          # CA que assinou o certificado do broker
++MQTT_CERT = os.getenv("MQTT_CERT")      # certificado do cliente (fiware-sensor)
++MQTT_KEY = os.getenv("MQTT_KEY")        # chave privada do cliente
+ 
+ published_discovery = set()
+ published_trackers = set()
+@@ -69,8 +76,20 @@
+ # Initialize MQTT client, connect to the broker, and start the network loop.
+ # A reconnect thread is launched so the bridge can recover automatically.
+ def mqtt_init():
+-    client = mqtt.Client()
++    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1)
+     client.on_connect = on_connect
++
++    if MQTT_CA:
++        # TLS 1.2+ com verificacao do certificado do broker (SAN fd00:10::50)
++        # e envio do certificado do cliente (o broker exige require_certificate).
++        client.tls_set(
++            ca_certs=MQTT_CA,
++            certfile=MQTT_CERT,
++            keyfile=MQTT_KEY,
++            cert_reqs=ssl.CERT_REQUIRED,
++            tls_version=ssl.PROTOCOL_TLS_CLIENT,
++        )
++        print(f"INFO: TLS ativo para {MQTT_HOST}:{MQTT_PORT}")
+     client.on_disconnect = on_disconnect
+ 
+     while True:

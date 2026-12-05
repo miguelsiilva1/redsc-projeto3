@@ -39,7 +39,7 @@ Gamas do guião ajustadas: `192.168.1.0/24` é a rede de casa (WAN). Ver [docs/e
 | 0 | Proxmox: backup, storage dedicado `redsc-p3`, pools | ✅ |
 | 1 | `vmbr2` VLAN-aware · OPNsense · VLANs 10/20 · regras inter-VLAN · split DNS | ✅ |
 | 2 | k3s-node (cloud-init) · K3s dual-stack · CA própria · Mosquitto mTLS · Grafana · T2.1 | ✅ |
-| 3 | LXC sensor FIWARE na VLAN 20 · T1.1 · T1.2 · T3.1 | ⬜ |
+| 3 | LXC 402 na VLAN 20 · Docker · emulador FIWARE por MQTTS/IPv6 · T1.1 · T1.2 · T3.1 | ✅ |
 | 4 | WireGuard (split tunnel) · ponte Azure · Grafana Cloud · T4.1 · T4.2 | ⬜ |
 | 5 | Bateria de testes e relatório | ⬜ |
 

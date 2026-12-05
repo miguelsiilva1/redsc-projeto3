@@ -1,0 +1,17 @@
+# Emulador FIWARE (Porto Digital) -> Mosquitto no K3s, por MQTTS sobre IPv6 ULA.
+# Corre no LXC 402 ct-sensor-fiware (VLAN 20). Baseado em jcboliveira/mqtt-fiware-grafana.
+services:
+  fiware-mqtt:
+    build: .
+    image: fiware-mqtt:redsc
+    container_name: fiware-mqtt
+    restart: unless-stopped
+    network_mode: host          # usa a pilha IPv6 do LXC diretamente
+    environment:
+      MQTT_HOST: "fd00:10::50"  # broker na VLAN 10 (so IPv6 entre VLANs)
+      MQTT_PORT: "8883"         # listener TLS
+      MQTT_CA: /certs/ca.crt
+      MQTT_CERT: /certs/fiware-sensor.crt
+      MQTT_KEY: /certs/fiware-sensor.key
+    volumes:
+      - /opt/fiware-mqtt/certs:/certs:ro
