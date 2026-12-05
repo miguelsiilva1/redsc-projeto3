@@ -1,0 +1,25 @@
+# MQTTS exposto nos IPs do nó (fd00:10::50 e 10.10.10.50) pelo ServiceLB do K3s, IPv6 primeiro.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mosquitto
+  namespace: redsc
+spec:
+  type: LoadBalancer
+  ipFamilyPolicy: PreferDualStack
+  ipFamilies: [IPv6, IPv4]
+  selector: {app: mosquitto}
+  ports:
+    - {name: mqtts, port: 8883, targetPort: 8883}
+---
+# MQTT sem TLS, só dentro do cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mosquitto-internal
+  namespace: redsc
+spec:
+  type: ClusterIP
+  selector: {app: mosquitto}
+  ports:
+    - {name: mqtt, port: 1883, targetPort: 1883}

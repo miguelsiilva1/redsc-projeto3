@@ -1,0 +1,33 @@
+# Segredos — nunca entram no repositório
+*.key
+*.pem
+*.csr
+*.srl
+ca.crt
+pki/
+tls/out/
+.env
+*.env
+!*.env.example
+
+# Backup original da OPNsense (tem hashes e chaves privadas) — só entra a versão sanitizada
+config-*.xml
+opnsense/config-*.xml
+!opnsense/config-backup.xml
+
+# Buffer local da ponte Azure
+*.db
+*.db-journal
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Capturas grandes (as dos testes entram com git add -f)
+*.pcapng
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini

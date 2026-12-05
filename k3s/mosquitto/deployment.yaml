@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  namespace: redsc
+  labels: {app: mosquitto}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}   # PVC ReadWriteOnce: o pod antigo sai antes de o novo montar o volume
+  selector:
+    matchLabels: {app: mosquitto}
+  template:
+    metadata:
+      labels: {app: mosquitto}
+    spec:
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:2
+          ports:
+            - {name: mqtt, containerPort: 1883}
+            - {name: mqtts, containerPort: 8883}
+          # Probes ao nível da aplicação: o broker responde a MQTT? (uma probe TCP no 8883
+          # abre e fecha sem TLS e enche os logs de "OpenSSL Error: unexpected eof")
+          readinessProbe:
+            exec:
+              command: ["sh","-c","mosquitto_sub -h 127.0.0.1 -p 1883 -t '$SYS/broker/uptime' -C 1 -W 3 > /dev/null"]
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh","-c","mosquitto_sub -h 127.0.0.1 -p 1883 -t '$SYS/broker/uptime' -C 1 -W 3 > /dev/null"]
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          volumeMounts:
+            - {name: config, mountPath: /mosquitto/config/mosquitto.conf, subPath: mosquitto.conf}
+            - {name: certs, mountPath: /mosquitto/certs, readOnly: true}
+            - {name: data, mountPath: /mosquitto/data}
+      volumes:
+        - name: config
+          configMap: {name: mosquitto-config}
+        - name: certs
+          secret: {secretName: mosquitto-certs}
+        - name: data
+          persistentVolumeClaim: {claimName: mosquitto-data}

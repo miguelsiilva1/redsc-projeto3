@@ -1,0 +1,13 @@
+# /etc/rancher/k3s/config.yaml no k3s-node — copiar ANTES de instalar o K3s.
+# As redes de pods e services ficam gravadas na criação do cluster: mudar depois = recriar o cluster.
+#
+#   sudo mkdir -p /etc/rancher/k3s && sudo cp config.yaml /etc/rancher/k3s/config.yaml
+#   curl -sfL https://get.k3s.io | sh -
+#   kubectl get node k3s-node -o jsonpath='{.spec.podCIDRs}'   # ["10.42.0.0/24","fd42::/64"]
+node-ip: "10.10.10.50,fd00:10::50"
+cluster-cidr: "10.42.0.0/16,fd42::/56"
+service-cidr: "10.43.0.0/16,fd43::/112"
+flannel-ipv6-masq: true
+write-kubeconfig-mode: "0644"
+disable:
+  - traefik   # atenção ao espaço depois do hífen: "-traefik" não é um item de lista
