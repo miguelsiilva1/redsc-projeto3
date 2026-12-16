@@ -41,7 +41,7 @@ Gamas do guião ajustadas: `192.168.1.0/24` é a rede de casa (WAN). Ver [docs/e
 | 2 | k3s-node (cloud-init) · K3s dual-stack · CA própria · Mosquitto mTLS · Grafana · T2.1 | ✅ |
 | 3 | LXC 402 na VLAN 20 · Docker · emulador FIWARE por MQTTS/IPv6 · T1.1 · T1.2 · T3.1 | ✅ |
 | 4 | WireGuard (split tunnel) · IoT Hub F1 · ponte store-and-forward · Event Hub · ADX · Grafana Cloud · T4.1 · T4.2 | ✅ |
-| 5 | Bateria de testes e relatório | ⬜ |
+| 5 | Bateria de testes (T1.1–T4.2, todos PASS) e relatório | ✅ |
 
 ## Estrutura
 
